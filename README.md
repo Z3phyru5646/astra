@@ -1,234 +1,96 @@
-# mini-infer
+# ASTRA — Adaptive Systems for Transformer Runtime Acceleration
 
-**LLM inference engine built from scratch** — paged KV cache, continuous batching, chunked prefill, prefix caching, speculative decoding, CUDA graph, tensor parallelism, and OpenAI-compatible HTTP serving. Each mechanism has a dedicated benchmark with quantitative results. Core serving path reaches **100% of HF baseline throughput** at batch=8; concurrent HTTP throughput scales **3.9× (1→8 clients, 55.7→219.1 tok/s)**. Ships with dry-run mode (no model weights needed), `/healthz`, Docker, and CI.
+**A cost-aware, workload-predictive LLM inference runtime tailored for 8 GB consumer laptop GPUs, paired with a live Catppuccin Mocha observability dashboard.**
 
-> LLM inference engine built from scratch. Core serving path (PagedAttention + Continuous Batching + OpenAI HTTP API) reaches **100%** of HF Transformers throughput on Qwen2.5-7B.
-
-[![CI](https://github.com/psmarter/mini-infer/actions/workflows/smoke.yml/badge.svg)](https://github.com/psmarter/mini-infer/actions/workflows/smoke.yml)
-[![lint](https://github.com/psmarter/mini-infer/actions/workflows/lint.yml/badge.svg)](https://github.com/psmarter/mini-infer/actions/workflows/lint.yml)
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-orange)
-![CUDA](https://img.shields.io/badge/CUDA-12.1-green)
-![License](https://img.shields.io/badge/license-MIT-blue)
+Built on top of a custom PyTorch/FastAPI continuous-batching and paged KV-cache engine (`mini_infer`), **ASTRA** investigates whether coordinating execution policies at runtime—using live hardware telemetry, a lightweight digital twin, and an explicit switching-cost gate—improves latency, throughput, and memory safety under dynamic workloads.
 
 ---
 
-## 🌟 NEW: ASTRA Adaptive Inference Engine
+## Core Novel Contributions
 
-**Two novel research contributions** built on top of mini-infer's core:
+### 1. Cost-Aware Unified Controller & Lightweight Digital Twin (`mini_infer/astra/controller.py`)
+Instead of tuning batching, prefill chunking, or speculative decoding in isolation, ASTRA coordinates `max_active_batch`, `chunk_prefill_size`, and `spec_draft_k` jointly:
+- **Online Digital Twin (`DigitalTwinCostModel`):** Calibrates decode base latency, per-request batch slope, prefill token cost, and prediction uncertainty (`uncertainty_ms`) from live step telemetry.
+- **Switching-Cost Gate (*"Know When NOT to Optimize"*):** Measures its own decision overhead via `time.perf_counter_ns()` and only commits a policy transition when:
+  $$\text{utility\_gain} > \text{monitor\_cost} + \text{switch\_cost} + 0.5 \cdot \text{uncertainty}$$
+- **Full Auditability:** Every evaluation is logged as `ADAPTED` or `HELD` (with exact gain, cost, and cooldown reason) and streamed to the UI.
 
-### 1. Unified Cost-Aware Multi-Objective Controller
-Jointly coordinates **batching, KV allocation, speculative decoding, and chunked prefill** with explicit overhead accounting. Unlike LaTune, Nightjar, BanditSpec, or AdaSpec which optimize single knobs independently, ASTRA:
-- Models cross-layer interactions (e.g., speculation consumes memory that batching needs)
-- Charges every strategy switch for its real cost (monitoring, planning, KV migration, draft/target sync)
-- Optimizes for **latency OR throughput OR memory headroom** based on explicit objective weights
-- Implements "know when NOT to optimize" — only switches when predicted gain > measured overhead + safety margin
+### 2. Proactive KV-Pressure Predictor & Objective-Aware Scheduler (`mini_infer/astra/predictor.py`)
+Rather than reacting *after* GPU KV blocks hit zero, ASTRA forecasts KV-cache utilization **12 steps ahead** from decode block-growth velocity and queued prompt lengths:
+- Classifies pressure into `normal`, `elevated`, and `critical` before VRAM exhaustion occurs, proactively throttling batch admission and triggering chunked prefill.
+- Supports **4 live optimization objectives** switchable from the UI or REST API:
+  - `balanced_slo` — balances TTFT, TPOT, and VRAM safety margin
+  - `min_latency` — prioritizes lowest per-token latency
+  - `max_throughput` — maximizes aggregate tokens/sec within safe memory bounds
+  - `memory_safe` — enforces strict 8 GB VRAM & 16 GB RAM headroom
 
-### 2. Lightweight Digital Twin Predictor
-Online workload forecasting with **explicit uncertainty quantification** for proactive control:
-- Multi-horizon prediction (1s, 5s, 30s) with calibrated confidence intervals
-- Detects impending memory pressure, latency SLO violations, and throughput drops **before** they happen
-- Runs inline during inference (< 1ms overhead)
-- Couples forecast with cost-aware planner to quantify early intervention value
-
-### Catppuccin Mocha Dashboard
-Beautiful real-time web UI showing scheduler state, KV cache, controller decisions, forecasts, and latency/throughput/memory trends.
-
----
-
-```bash
-pip install -e ".[serve,dev]"
-mini-infer-serve --dry-run --port 8000
-curl http://localhost:8000/healthz   # → {"status":"ok","model":"dry",...}
-```
-
-### ASTRA
-
-```bash
-pip install -e ".[astra]"
-
-# Launch with dashboard
-astra-infer --model Qwen/Qwen2.5-7B-Instruct --dashboard
-
-# Run benchmark with explicit objective
-astra-infer --model Qwen/Qwen2.5-7B-Instruct --benchmark --objective max_throughput
-
-# Standard inference
-astra-infer --model Qwen/Qwen2.5-7B-Instruct
-```
+### 3. Consumer Laptop Hardware Tailoring & Windows SDPA Fallback (`mini_infer/core/hardware.py`, `mini_infer/kernels/attention.py`)
+Designed and verified on **AMD Ryzen 9 8945HS · 16 GB RAM · NVIDIA RTX 4060 Laptop GPU (8 GB VRAM)**:
+- **Auto-Sizing:** Reads Hugging Face `AutoConfig` (`num_hidden_layers`, `num_key_value_heads`, `head_dim`), estimates weight footprint, reserves Windows WDDM headroom, and dynamically sizes `num_gpu_blocks` (e.g., **266 KV blocks** for `Qwen/Qwen2.5-1.5B-Instruct`) plus a capped CPU swap pool (`<= 25%` free RAM) to avoid pagefile thrashing.
+- **Windows-Native Attention Fallback:** Automatically falls back to PyTorch `scaled_dot_product_attention` when `flash-attn` is not installed on Windows.
 
 ---
 
-## Core Results
+## Catppuccin Mocha Dashboard & API
 
-**Main serving path (`mini-infer-serve` default)**
-
-| Technique | Key Result |
-|---|---|
-| **Continuous Batching HTTP API** (AsyncEngine + OpenAI compatible) | Concurrency 1→8 throughput **55.7→219.1 tok/s** (3.9×, Qwen2.5-7B, RTX 4090) |
-| **True PagedAttention** (`flash_attn` `block_table`) | batch=8 throughput reaches **100%** of HF Transformers (406 tok/s) |
-| **Chunked Prefill** | Mixed serving ITL spike reduced by **57%–67%** |
-| **Prefix Caching** (block-level hash + LRU) | Shared-prefix TTFT **−22%** |
-
-**Standalone benchmark experiments (feature-complete, not wired into default serving path)**
-
-| Technique | Key Result |
-|---|---|
-| **Speculative Decoding** (0.5B draft + 7B target) | Acceptance rate **55.85%** |
-| **CUDA Graph** (`decode_batch` static capture) | 1.5B bs=1 decode latency **−28.9%** |
-| **Flash Decoding** (Triton split-K) | seq=4096 latency **3.31×** vs standard Triton, SM utilization 9%→103% |
-| **Tensor Parallelism** (NCCL all-reduce, Megatron-LM style) | TP=2 greedy output **exact match** with single GPU (see Note ¹) |
-| **PD Disaggregation** (dual-process single-node) | 3-stage TTFT breakdown: prefill 12.3ms / transfer ≈14.7ms / decode 519ms |
-
-**Prototype implementations (correctness-first, with explicit scope boundaries)**
-
-Full benchmark data and reproduction commands are in [docs/benchmarks.md](docs/benchmarks.md).
-
-| Mainline Throughput Evolution | Chunked Prefill ITL |
-|:-----------:|:--------------:|
-| ![throughput](assets/charts/01_throughput_evolution.png) | ![chunked_prefill](assets/charts/05_chunked_prefill.png) |
-
-| Flash Decoding (`seq_len` sweep) | CUDA Graph Decode Latency |
-|:-------------------------------:|:---------------------:|
-| ![flash_decode](assets/charts/04_flash_decode.png) | ![cuda_graph](assets/charts/02_cuda_graph.png) |
-
-> ¹ **TP Note**: At the 1.5B model scale, 2-GPU NCCL all-reduce communication overhead exceeds compute savings, so throughput does not increase; the verified acceptance criterion is exact greedy output match with a single GPU. TP is intended for horizontal scaling of larger models that exceed single-GPU VRAM.
+Served directly from FastAPI (`mini_infer/serving/ui.html` & `mini_infer/serving/server.py`):
+- **`GET /`** — Interactive streaming chat playground + real-time telemetry dashboard styled in Catppuccin Mocha (`#1e1e2e`).
+- **`POST /v1/chat/completions`** — OpenAI-compatible streaming (SSE) & non-streaming inference.
+- **`GET /v1/astra/status`** — Live hardware, KV-cache pool, digital twin predictions, and switching-cost gate log.
+- **`POST /v1/astra/objective`** — Live objective mode switching and adaptive controller toggle.
+- **`GET /v1/astra/stream`** — Server-Sent Events (SSE) telemetry feed updating every 500 ms.
 
 ---
 
 ## Quick Start
 
-```bash
-git clone https://github.com/psmarter/mini-infer && cd mini-infer
-pip install -e ".[serve,dev]"
+### 1. Environment Setup (Windows / CUDA)
+```powershell
+git clone https://github.com/Z3phyru5646/astra.git
+cd astra
 
-# Verify serving endpoints immediately without model weights
-mini-infer-serve --dry-run --port 8000
-
-# Real model (requires Qwen2.5-7B-Instruct)
-mini-infer-serve --model /path/to/Qwen2.5-7B --port 8000
-
-# Enable CUDA Graph
-mini-infer-serve --model /path/to/Qwen2.5-7B --use-cuda-graph --port 8000
+uv venv .venv --python 3.11
+uv pip install --python .venv\Scripts\python.exe torch --index-url https://download.pytorch.org/whl/cu124
+uv pip install --python .venv\Scripts\python.exe -e ".[serve,dev]" psutil accelerate
 ```
 
-```bash
-curl http://localhost:8000/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model":"mini-infer","messages":[{"role":"user","content":"Hello"}],"stream":false}'
+### 2. Launch ASTRA Server & Catppuccin UI
+**With the default GPU model (`Qwen/Qwen2.5-1.5B-Instruct`):**
+```powershell
+.venv\Scripts\python.exe -m uvicorn mini_infer.serving.server:app --host 127.0.0.1 --port 8000
+```
+Open `http://127.0.0.1:8000` in your browser.
+
+**Dry-run mode (CPU / no model weights needed):**
+```powershell
+$env:MINI_INFER_DRY_RUN="1"
+.venv\Scripts\python.exe -m uvicorn mini_infer.serving.server:app --host 127.0.0.1 --port 8000
 ```
 
-Full Python examples (streaming / multi-turn chat) are in [`examples/openai_client.py`](examples/openai_client.py).
+### 3. Run Automated Tests
+```powershell
+.venv\Scripts\python.exe -m pytest tests\test_astra.py -k "not catppuccin" tests\test_engine.py tests\test_scheduler.py -v
+```
 
 ---
 
-## ASTRA Adaptive Engine Guide
+## Project Structure & Included Artifacts
 
-### CLI Arguments
-
-```bash
-astra-infer --help
-```
-
-Key flags:
-| Flag | Description | Default |
-|---|---|---|
-| `--objective` | Optimization objective: `balanced` / `min_latency` / `max_throughput` / `memory_headroom` | `balanced` |
-| `--no-adaptive` | Disable adaptive controller | Enabled |
-| `--no-proactive` | Disable proactive prediction | Enabled |
-| `--enable-speculation` | Enable speculative decoding | Disabled |
-| `--draft-model` | Draft model for speculative decoding | `Qwen/Qwen2.5-0.5B-Instruct` |
-| `--spec-K` | Draft tokens per step | `4` |
-| `--dashboard` | Launch Web Dashboard | False |
-| `--benchmark` | Run benchmark suite | False |
-
-### Interactive Mode Commands
-
-```
-> /objective max_throughput    # Switch optimization objective
-> /adaptive off                # Disable adaptive control
-> /proactive on                # Enable proactive prediction
-> status                       # Show engine status
-> quit                         # Exit
-```
-
-### Dashboard
-
-After launching with `--dashboard`, visit `http://localhost:8080`. Features include:
-- **Live Scheduler State**: `waiting` / `running` / `prefilling` / `swapped` queues
-- **KV Cache Visualization**: block utilization and memory pressure trends
-- **Controller Decision History**: gain, cost, confidence, and reasoning per decision
-- **Digital Twin Forecasts**: multi-horizon predictions, uncertainty quantification, and proactive recommendations
-- **Latency / Throughput / Memory / Speculation Charts**: real-time rendering via Chart.js
-
----
-
-## Directory Structure
-
-```
-mini_infer/
-├─ core/        # EngineConfig, Request, SamplingParams
-├─ runtime/     # LLMEngine, Scheduler, AsyncEngine, SpecEngine, PDEngine
-├─ cache/       # KVCacheManager (BlockTable + Prefix Cache)
-├─ modeling/    # ModelRunner
-├─ kernels/     # PagedAttention, Triton decode, Flash Decoding
-├─ parallel/    # TP, Replica, PP
-├─ serving/     # FastAPI server, OpenAI schema
-├─ adaptive/    # 🌟 ASTRA Adaptive Engine
-│   ├─ controller.py       # Unified cost-aware multi-objective controller
-│   ├─ digital_twin.py     # Lightweight digital twin predictor
-│   ├─ telemetry.py        # Telemetry collector
-│   ├─ engine.py           # ASTRAEngine integration
-│   ├─ dashboard.html      # Catppuccin Mocha dashboard
-│   ├─ dashboard_server.py # WebSocket server
-│   └─ cli.py              # astra-infer entrypoint
-
-benchmarks/     # One benchmark script per capability (21 scripts)
-tests/          # 287 collected items (with parameterization); most support dry_run without model weights
-```
-
-`make test-fast` runs the full CPU dry-run test suite (~10s); `make test` includes GPU-specific tests.
-
----
-
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [docs/architecture.md](docs/architecture.md) | Package structure, module overview, request lifecycle |
-| [docs/benchmarks.md](docs/benchmarks.md) | Benchmark data and reproduction commands for all features |
-| [docs/faq.md](docs/faq.md) | FAQ: installation, environment, CUDA Graph |
-| [docs/roadmap.md](docs/roadmap.md) | Future extensions and known gaps |
-
----
-
-## Comparison with vLLM
-
-| Dimension | mini-infer | vLLM |
-|---|---|---|
-| **Goal** | Implement and measure core inference mechanisms from scratch | Production-grade: high throughput, multi-model, SLO guarantees |
-| **PagedAttention** | Same approach as vLLM (`flash_attn` `block_table`) | Same approach, more mature |
-| **Model Coverage** | Qwen2.5 / DeepSeek-V2 | Dozens of architectures, auto-adapted |
-| **Scheduler** | Hand-built, 4 queues + chunked prefill | Full SLO and KV-sharing awareness |
-| **Deployment** | Single-node prototype | K8s, multi-node RDMA, full monitoring |
-
----
-
-## Environment
-
-| Dependency | Version |
-|---|---|
-| Python | 3.10+ |
-| PyTorch | 2.1.2+cu121 |
-| transformers | 4.43.4 |
-| flash-attn | 2.5.9.post1 (`block_size` must be a multiple of 256) |
-| CUDA | 12.1 / RTX 4090 |
-
-### Additional ASTRA Dependencies
-
-```bash
-pip install -e ".[astra]"
-# fastapi, uvicorn, numpy, scipy
+```text
+astra/
+├─ mini_infer/
+│  ├─ astra/        # TelemetryCollector, WorkloadPredictor, DigitalTwinCostModel, UnifiedAdaptiveController
+│  ├─ core/         # EngineConfig, Request/SamplingParams, HardwareProfile & RTX 4060 auto-tuner
+│  ├─ runtime/      # LLMEngine, AsyncEngine, Scheduler, SpecEngine, PDEngine
+│  ├─ cache/        # Paged KVCacheManager & SHA-256 PrefixCacheManager
+│  ├─ kernels/      # PagedAttention + Windows PyTorch SDPA fallback
+│  ├─ modeling/     # ModelRunner, W8A8 quantization, MLA
+│  └─ serving/      # FastAPI server, OpenAI schemas, Catppuccin Mocha UI (ui.html)
+├─ tests/           # Unit & integration tests (including tests/test_astra.py)
+├─ benchmarks/      # Workload & subsystem benchmark scripts
+├─ ASTRA_Project_Report.pdf      # Full project report (Catppuccin Mocha)
+├─ ASTRA_Presentation.pptx       # 7-slide presentation with test prompts
+└─ ASTRA_Use_Case_Diagram.png    # UML Use Case Diagram (2x resolution)
 ```
 
 ---

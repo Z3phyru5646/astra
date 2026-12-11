@@ -36,10 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/psmarter/mini-infer"
-Repository = "https://github.com/psmarter/mini-infer"
-Issues = "https://github.com/psmarter/mini-infer/issues"
-Documentation = "https://github.com/psmarter/mini-infer/blob/main/docs/architecture.md"
+Homepage = "https://github.com/Z3phyru5646/astra"
+Repository = "https://github.com/Z3phyru5646/astra"
+Issues = "https://github.com/Z3phyru5646/astra/issues"
 
 [project.optional-dependencies]
 dev = [
