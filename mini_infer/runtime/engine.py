@@ -50,6 +50,29 @@ class LLMEngine:
     def __init__(self, config: EngineConfig) -> None:
         self.config = config
         self.hardware = probe_hardware(config.device)
+        est_weights_mb = 0.0
+        if not config.dry_run:
+            try:
+                from transformers import AutoConfig
+
+                hf_cfg = AutoConfig.from_pretrained(config.model_name, trust_remote_code=True)
+                config.num_hidden_layers = int(getattr(hf_cfg, "num_hidden_layers", config.num_hidden_layers))
+                n_heads = int(getattr(hf_cfg, "num_attention_heads", 12))
+                config.num_kv_heads = int(getattr(hf_cfg, "num_key_value_heads", n_heads))
+                hidden_size = int(getattr(hf_cfg, "hidden_size", n_heads * config.head_dim))
+                config.head_dim = int(getattr(hf_cfg, "head_dim", hidden_size // max(1, n_heads)))
+                inter_size = int(getattr(hf_cfg, "intermediate_size", hidden_size * 4))
+                vocab_size = int(getattr(hf_cfg, "vocab_size", 151936))
+                dtype_bytes = 4 if config.dtype == "float32" else 2
+                est_params = (
+                    vocab_size * hidden_size * 2
+                    + config.num_hidden_layers * (4 * hidden_size * hidden_size + 3 * hidden_size * inter_size)
+                )
+                est_weights_mb = (est_params * dtype_bytes) / (1024 * 1024)
+                if config.quant_mode == "w8a8":
+                    est_weights_mb *= 0.68
+            except Exception:
+                pass
         if config.auto_tune_hardware and not config.dry_run and self.hardware.cuda_available:
             config.num_gpu_blocks = recommend_gpu_blocks(
                 free_vram_mb=self.hardware.gpu_vram_free_mb,
@@ -58,6 +81,7 @@ class LLMEngine:
                 num_kv_heads=config.num_kv_heads,
                 head_dim=config.head_dim,
                 dtype=config.dtype,
+                model_weights_mb=est_weights_mb,
             )
             config.max_cpu_swap_blocks = recommend_cpu_swap_blocks(
                 ram_available_mb=self.hardware.ram_available_mb,

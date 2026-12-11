@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ASTRA — UML Use Case Diagram</title>
+<style>
+  :root {
+    --base: #1e1e2e; --mantle: #181825; --crust: #11111b;
+    --s0: #313244; --s1: #45475a; --ov: #6c7086;
+    --text: #cdd6f4; --sub: #a6adc8;
+    --mauve: #cba6f7; --blue: #89b4fa; --teal: #94e2d5;
+    --green: #a6e3a1; --yellow: #f9e2af; --peach: #fab387; --lav: #b4befe;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--base); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: grid; place-items: center; min-height: 100vh; padding: 24px;
+  }
+  .wrap { width: 100%; max-width: 1240px; }
+  svg { width: 100%; height: auto; display: block; border-radius: 16px; border: 1px solid var(--s0); background: var(--crust); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1240 780" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8 Z" fill="#6c7086" />
+    </marker>
+    <marker id="arrow-dashed" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8 Z" fill="#94e2d5" />
+    </marker>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#cba6f7" />
+      <stop offset="50%" stop-color="#89b4fa" />
+      <stop offset="100%" stop-color="#94e2d5" />
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="620" y="40" text-anchor="middle" fill="url(#titleGrad)" font-size="24" font-weight="800" letter-spacing="1.5">ASTRA — UML USE CASE DIAGRAM</text>
+  <text x="620" y="62" text-anchor="middle" fill="#a6adc8" font-size="13">Adaptive Systems for Transformer Runtime Acceleration · RTX 4060 (8 GB) · Ryzen 9 8945HS (16 GB RAM)</text>
+
+  <!-- System Boundary -->
+  <rect x="240" y="85" width="760" height="655" rx="18" fill="#181825" stroke="#cba6f7" stroke-width="2" />
+  <rect x="240" y="85" width="760" height="38" rx="18" fill="#1e1e2e" />
+  <rect x="240" y="105" width="760" height="18" fill="#1e1e2e" />
+  <line x1="240" y1="123" x2="1000" y2="123" stroke="#313244" stroke-width="1.5" />
+  <text x="620" y="110" text-anchor="middle" fill="#b4befe" font-size="14" font-weight="700" letter-spacing="1">ASTRA Inference Runtime &amp; Catppuccin Mocha UI</text>
+
+  <!-- ACTOR 1: End User (Top Left) -->
+  <g transform="translate(95, 195)" stroke="#89b4fa" stroke-width="2.5" fill="none">
+    <circle cx="0" cy="-34" r="14" fill="#181825" />
+    <line x1="0" y1="-20" x2="0" y2="14" />
+    <line x1="-20" y1="-6" x2="20" y2="-6" />
+    <line x1="0" y1="14" x2="-16" y2="42" />
+    <line x1="0" y1="14" x2="16" y2="42" />
+  </g>
+  <text x="95" y="262" text-anchor="middle" fill="#89b4fa" font-size="14" font-weight="700">End User</text>
+  <text x="95" y="279" text-anchor="middle" fill="#a6adc8" font-size="11.5">(Chat / API Client)</text>
+
+  <!-- ACTOR 2: Systems Researcher (Bottom Left) -->
+  <g transform="translate(95, 515)" stroke="#a6e3a1" stroke-width="2.5" fill="none">
+    <circle cx="0" cy="-34" r="14" fill="#181825" />
+    <line x1="0" y1="-20" x2="0" y2="14" />
+    <line x1="-20" y1="-6" x2="20" y2="-6" />
+    <line x1="0" y1="14" x2="-16" y2="42" />
+    <line x1="0" y1="14" x2="16" y2="42" />
+  </g>
+  <text x="95" y="582" text-anchor="middle" fill="#a6e3a1" font-size="14" font-weight="700">Researcher /</text>
+  <text x="95" y="599" text-anchor="middle" fill="#a6e3a1" font-size="14" font-weight="700">Professor</text>
+  <text x="95" y="616" text-anchor="middle" fill="#a6adc8" font-size="11.5">(Evaluator &amp; Tuner)</text>
+
+  <!-- ACTOR 3: Laptop Hardware (Top Right) -->
+  <g transform="translate(1140, 215)" stroke="#fab387" stroke-width="2.5" fill="none">
+    <rect x="-24" y="-36" width="48" height="34" rx="6" fill="#181825" />
+    <line x1="-12" y1="-24" x2="12" y2="-24" />
+    <line x1="-12" y1="-14" x2="12" y2="-14" />
+    <line x1="0" y1="-2" x2="0" y2="14" />
+    <line x1="-22" y1="14" x2="22" y2="14" />
+  </g>
+  <text x="1140" y="252" text-anchor="middle" fill="#fab387" font-size="14" font-weight="700">Laptop Hardware</text>
+  <text x="1140" y="269" text-anchor="middle" fill="#a6adc8" font-size="11.5">RTX 4060 8GB · 16GB RAM</text>
+
+  <!-- ACTOR 4: Hugging Face Hub (Bottom Right) -->
+  <g transform="translate(1140, 540)" stroke="#94e2d5" stroke-width="2.5" fill="none">
+    <ellipse cx="0" cy="-28" rx="24" ry="10" fill="#181825" />
+    <path d="M-24,-28 L-24,4 A24,10 0 0,0 24,4 L24,-28" fill="#181825" />
+    <ellipse cx="0" cy="-28" rx="24" ry="10" />
+  </g>
+  <text x="1140" y="576" text-anchor="middle" fill="#94e2d5" font-size="14" font-weight="700">Hugging Face Hub</text>
+  <text x="1140" y="593" text-anchor="middle" fill="#a6adc8" font-size="11.5">Qwen2.5-1.5B-Instruct</text>
+
+  <!-- USE CASES (Ovals) -->
+  <!-- UC1 -->
+  <ellipse cx="425" cy="180" rx="145" ry="30" fill="#1e1e2e" stroke="#89b4fa" stroke-width="2" />
+  <text x="425" y="177" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Send Chat / Streaming Prompt</text>
+  <text x="425" y="194" text-anchor="middle" fill="#89b4fa" font-size="11">POST /v1/chat/completions</text>
+
+  <!-- UC2 -->
+  <ellipse cx="425" cy="260" rx="145" ry="30" fill="#1e1e2e" stroke="#89b4fa" stroke-width="2" />
+  <text x="425" y="257" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">View Stream &amp; TTFT / TPOT</text>
+  <text x="425" y="274" text-anchor="middle" fill="#89b4fa" font-size="11">Catppuccin Mocha Playground</text>
+
+  <!-- UC10 (Include from UC1) -->
+  <ellipse cx="790" cy="180" rx="165" ry="32" fill="#1e1e2e" stroke="#cba6f7" stroke-width="2" />
+  <text x="790" y="177" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Continuous Batching &amp; Paged KV</text>
+  <text x="790" y="194" text-anchor="middle" fill="#cba6f7" font-size="11">LLMEngine + SDPA / PagedAttention</text>
+
+  <!-- UC13 (Extend to UC10) -->
+  <ellipse cx="790" cy="268" rx="150" ry="28" fill="#1e1e2e" stroke="#b4befe" stroke-width="1.8" />
+  <text x="790" y="265" text-anchor="middle" fill="#cdd6f4" font-size="12.5" font-weight="700">Reuse Prefix Cache (SHA-256)</text>
+  <text x="790" y="281" text-anchor="middle" fill="#b4befe" font-size="11">Block-level LRU Cache</text>
+
+  <!-- UC11 (Proactive Predictor - Novel Feature 2) -->
+  <ellipse cx="790" cy="365" rx="165" ry="32" fill="#1e1e2e" stroke="#94e2d5" stroke-width="2.2" />
+  <text x="790" y="362" text-anchor="middle" fill="#94e2d5" font-size="13" font-weight="700">Predict KV Pressure Proactively</text>
+  <text x="790" y="379" text-anchor="middle" fill="#a6adc8" font-size="11">Novel #2 · 12-Step Lookahead Forecast</text>
+
+  <!-- UC12 (Cost-Aware Gate - Novel Feature 1) -->
+  <ellipse cx="790" cy="465" rx="165" ry="32" fill="#1e1e2e" stroke="#f9e2af" stroke-width="2.2" />
+  <text x="790" y="462" text-anchor="middle" fill="#f9e2af" font-size="13" font-weight="700">Run Digital Twin &amp; Cost Gate</text>
+  <text x="790" y="479" text-anchor="middle" fill="#a6adc8" font-size="11">Novel #1 · gain &gt; cost (ADAPTED / HELD)</text>
+
+  <!-- UC3 (Switch Objective Mode) -->
+  <ellipse cx="425" cy="415" rx="145" ry="30" fill="#1e1e2e" stroke="#a6e3a1" stroke-width="2" />
+  <text x="425" y="412" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Switch Objective Mode</text>
+  <text x="425" y="429" text-anchor="middle" fill="#a6e3a1" font-size="11">SLO · Latency · Throughput · MemSafe</text>
+
+  <!-- UC4 (Toggle Adaptive Control) -->
+  <ellipse cx="425" cy="495" rx="145" ry="28" fill="#1e1e2e" stroke="#a6e3a1" stroke-width="2" />
+  <text x="425" y="492" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Toggle Adaptive Controller</text>
+  <text x="425" y="508" text-anchor="middle" fill="#a6e3a1" font-size="11">POST /v1/astra/objective</text>
+
+  <!-- UC5 (Inspect Telemetry & Gate Log) -->
+  <ellipse cx="425" cy="575" rx="145" ry="30" fill="#1e1e2e" stroke="#a6e3a1" stroke-width="2" />
+  <text x="425" y="572" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Inspect Telemetry &amp; Gate Log</text>
+  <text x="425" y="589" text-anchor="middle" fill="#a6e3a1" font-size="11">SSE /v1/astra/stream (500 ms)</text>
+
+  <!-- UC6 (Run Benchmarks & Tests) -->
+  <ellipse cx="425" cy="660" rx="145" ry="28" fill="#1e1e2e" stroke="#a6e3a1" stroke-width="2" />
+  <text x="425" y="657" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Run Automated Tests &amp; Stress</text>
+  <text x="425" y="673" text-anchor="middle" fill="#a6e3a1" font-size="11">pytest (22/22) &amp; Parallel Clients</text>
+
+  <!-- UC7 (Auto-Size KV Pool) -->
+  <ellipse cx="790" cy="575" rx="165" ry="30" fill="#1e1e2e" stroke="#fab387" stroke-width="2" />
+  <text x="790" y="572" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Auto-Size KV Pool &amp; Swap Cap</text>
+  <text x="790" y="589" text-anchor="middle" fill="#fab387" font-size="11">266 GPU Blocks · 8 GB VRAM Guard</text>
+
+  <!-- UC9 (Load Model & AutoConfig) -->
+  <ellipse cx="790" cy="665" rx="165" ry="28" fill="#1e1e2e" stroke="#94e2d5" stroke-width="2" />
+  <text x="790" y="662" text-anchor="middle" fill="#cdd6f4" font-size="13" font-weight="700">Load Weights &amp; AutoConfig</text>
+  <text x="790" y="678" text-anchor="middle" fill="#94e2d5" font-size="11">Layers · KV Heads · Head Dim</text>
+
+  <!-- ACTOR ASSOCIATIONS -->
+  <g stroke="#6c7086" stroke-width="1.6">
+    <!-- End User -> UC1, UC2 -->
+    <line x1="125" y1="205" x2="280" y2="180" />
+    <line x1="125" y1="220" x2="280" y2="260" />
+    <!-- Researcher -> UC3, UC4, UC5, UC6 -->
+    <line x1="125" y1="500" x2="280" y2="415" />
+    <line x1="125" y1="515" x2="280" y2="495" />
+    <line x1="125" y1="530" x2="280" y2="575" />
+    <line x1="125" y1="545" x2="280" y2="660" />
+    <!-- Hardware -> UC7, UC5(telemetry) -->
+    <line x1="1110" y1="230" x2="955" y2="575" />
+    <line x1="1110" y1="220" x2="955" y2="365" />
+    <!-- Hugging Face -> UC9 -->
+    <line x1="1110" y1="550" x2="955" y2="665" />
+  </g>
+
+  <!-- INCLUDE / EXTEND RELATIONSHIPS -->
+  <g stroke="#94e2d5" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)">
+    <!-- UC1 -> UC10 <<include>> -->
+    <line x1="570" y1="180" x2="623" y2="180" />
+    <!-- UC13 -> UC10 <<extend>> -->
+    <line x1="790" y1="240" x2="790" y2="214" />
+    <!-- UC10 -> UC11 <<include>> -->
+    <line x1="650" y1="202" x2="650" y2="344" />
+    <!-- UC3 -> UC12 <<include>> -->
+    <line x1="566" y1="422" x2="628" y2="455" />
+    <!-- UC11 -> UC12 <<include>> -->
+    <line x1="790" y1="397" x2="790" y2="431" />
+  </g>
+
+  <!-- Stereotype Labels -->
+  <text x="596" y="172" text-anchor="middle" fill="#94e2d5" font-size="10.5" font-style="italic">«include»</text>
+  <text x="826" y="231" text-anchor="middle" fill="#b4befe" font-size="10.5" font-style="italic">«extend»</text>
+  <text x="615" y="295" text-anchor="middle" fill="#94e2d5" font-size="10.5" font-style="italic">«include»</text>
+  <text x="592" y="454" text-anchor="middle" fill="#f9e2af" font-size="10.5" font-style="italic">«include»</text>
+  <text x="828" y="418" text-anchor="middle" fill="#94e2af" font-size="10.5" font-style="italic">«include»</text>
+
+  <!-- Legend -->
+  <rect x="260" y="704" width="720" height="26" rx="8" fill="#11111b" stroke="#313244" />
+  <text x="620" y="721" text-anchor="middle" fill="#a6adc8" font-size="11.5">
+    Solid line: Actor association   ·   Dashed arrow: «include» / «extend»   ·   Gold/Teal ovals: Novel ASTRA Contributions
+  </text>
+</svg>
+</div>
+</body>
+</html>

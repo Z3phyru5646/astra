@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASTRA — Project Report</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--base:#1e1e2e;--mantle:#181825;--crust:#11111b;--s0:#313244;--s1:#45475a;--s2:#585b70;--ov:#6c7086;--text:#cdd6f4;--sub:#a6adc8;
+--lav:#b4befe;--blue:#89b4fa;--sap:#74c7ec;--teal:#94e2d5;--green:#a6e3a1;--yel:#f9e2af;--peach:#fab387;--red:#f38ba8;--mauve:#cba6f7;--pink:#f5c2e7}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+nav{position:sticky;top:0;z-index:20;background:rgba(24,24,37,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--s0);display:flex;gap:4px;overflow-x:auto;padding:10px 16px}
+nav a{color:var(--sub);font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+nav a:hover{background:var(--s0);color:var(--lav);text-decoration:none}
+.hero{padding:72px 24px 56px;text-align:center;background:radial-gradient(ellipse at 50% 0,#313244 0,var(--base) 70%)}
+.hero .tag{display:inline-block;font-size:12px;letter-spacing:.2em;color:var(--mauve);border:1px solid var(--s1);padding:4px 14px;border-radius:999px;margin-bottom:20px}
+.hero h1{font-size:clamp(48px,12vw,104px);margin:0;letter-spacing:.12em;line-height:1;background:linear-gradient(90deg,var(--mauve),var(--blue),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:720px;margin:18px auto 0;color:var(--sub);font-size:18px}
+.loop{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.loop span{background:var(--mantle);border:1px solid var(--s1);border-radius:8px;padding:6px 14px;font-size:14px}
+.loop i{color:var(--ov);font-style:normal;align-self:center}
+main{max-width:980px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:56px}
+h2{font-size:28px;margin:0 0 6px;color:var(--lav)}
+h2 .n{color:var(--mauve);font-family:ui-monospace,monospace;margin-right:10px}
+h3{color:var(--blue);margin:28px 0 8px;font-size:19px}
+p{margin:10px 0}
+.lead{color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--mantle);border:1px solid var(--s0);border-radius:12px;padding:16px 18px;border-top:3px solid var(--c,var(--blue))}
+.card b{color:var(--c,var(--blue));display:block;margin-bottom:4px}
+.card p{margin:0;color:var(--sub);font-size:14.5px}
+.stat{text-align:center}.stat .v{font-size:30px;font-weight:700;color:var(--c)}.stat .l{font-size:13px;color:var(--sub)}
+.callout{background:var(--mantle);border-left:4px solid var(--mauve);border-radius:0 12px 12px 0;padding:14px 20px;margin:20px 0}
+.callout.warn{border-color:var(--yel)}.callout.ok{border-color:var(--green)}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--s0);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th{background:var(--crust);color:var(--lav);text-align:left;padding:10px 14px;font-weight:600}
+td{padding:10px 14px;border-top:1px solid var(--s0);vertical-align:top}
+tr:hover td{background:rgba(49,50,68,.5)}
+.pill{display:inline-block;font-size:12px;padding:1px 10px;border-radius:999px;background:var(--s0);color:var(--c);border:1px solid var(--c);white-space:nowrap}
+.pre{background:var(--crust);border:1px solid var(--s0);border-radius:12px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+.k{color:var(--mauve)}.f{color:var(--blue)}.c{color:var(--ov)}.s{color:var(--green)}.n2{color:var(--peach)}
+.tl{border-left:2px solid var(--s1);margin:20px 0 20px 10px;padding-left:24px}
+.tl div{position:relative;margin-bottom:18px}
+.tl div::before{content:"";position:absolute;left:-32px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--base)}
+.tl b{color:var(--c)}.tl p{margin:2px 0;color:var(--sub);font-size:14.5px}
+.svgw{overflow-x:auto;background:var(--mantle);border:1px solid var(--s0);border-radius:12px;padding:12px;margin:18px 0}
+.svgw svg{min-width:640px;width:100%;height:auto;display:block}
+ul{padding-left:22px}li{margin:4px 0}
+.bar{height:8px;background:var(--s0);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c)}
+footer{border-top:1px solid var(--s0);padding:28px 20px;text-align:center;color:var(--ov);font-size:13px;background:var(--mantle)}
+ol.refs li{font-size:14.5px;color:var(--sub)}
+@media(max-width:600px){section{padding-top:40px}h2{font-size:23px}}
+</style></head><body>
+<nav>
+<a href="#s1">Problem</a><a href="#s2">SDG</a><a href="#s3">Background</a><a href="#s4">Literature</a><a href="#s5">Gap</a><a href="#s6">Requirements</a><a href="#s8">Tech</a><a href="#s9">Feasibility</a><a href="#s10">Scope</a><a href="#s11">Risks</a><a href="#s12">Method</a><a href="#s13">Outcomes</a><a href="#refs">References</a>
+</nav>
+
+<header class="hero">
+<span class="tag">PROJECT REPORT · LLM INFERENCE RUNTIME</span>
+<h1>ASTRA</h1>
+<p><b>A</b>daptive <b>S</b>ystems for <b>T</b>ransformer <b>R</b>untime <b>A</b>cceleration — a hardware-aware, workload-aware inference runtime built around a lightweight, cost-aware adaptive controller.</p>
+<div class="loop"><span style="color:var(--blue)">Observe</span><i>→</i><span style="color:var(--teal)">Predict</span><i>→</i><span style="color:var(--green)">Plan</span><i>→</i><span style="color:var(--yel)">Execute</span><i>→</i><span style="color:var(--peach)">Measure</span><i>→</i><span style="color:var(--mauve)">Adapt</span></div>
+</header>
+
+<main>
+<section style="padding-top:36px">
+<div class="grid">
+<div class="card stat" style="--c:var(--mauve)"><div class="v">RTX 4060</div><div class="l">Laptop GPU · ~8 GB VRAM</div></div>
+<div class="card stat" style="--c:var(--blue)"><div class="v">7</div><div class="l">Runtime components</div></div>
+<div class="card stat" style="--c:var(--green)"><div class="v">12 / 9</div><div class="l">Functional / non-functional reqs</div></div>
+<div class="card stat" style="--c:var(--peach)"><div class="v">SDG 9 · 12</div><div class="l">Primary / secondary alignment</div></div>
+</div>
+<div class="callout"><b>Central research question.</b> Can a lightweight, adaptive runtime controller improve the latency, throughput and memory-efficiency trade-offs of transformer inference compared with fixed execution policies and independently optimized strategies, while keeping its own computational overhead sufficiently low?</div>
+<h3>Executive summary</h3>
+<p class="lead">Established engines (vLLM, SGLang, TensorRT-LLM) already ship continuous batching, paged KV caches, quantization and speculative decoding. Yet the best configuration still shifts with prompt length, output length, concurrency, memory headroom and hardware. ASTRA does not claim to reinvent those techniques. It investigates whether <b>coordinating</b> a few of them inside one runtime, using live telemetry and an explicit cost model that charges the controller for its own overhead, can beat fixed and independently tuned policies on a memory-constrained single GPU. Results, including negative ones, will be reported honestly.</p>
+</section>
+
+<section id="s1"><h2><span class="n">01</span>Problem Statement &amp; Motivation</h2>
+<p>LLMs power conversational AI, code generation, summarization, assistants and automated reasoning, but serving them efficiently is a systems-engineering challenge: repeated computation, heavy GPU memory use and careful request coordination are all needed for low latency and high throughput.</p>
+<p>A strategy that wins under one workload can lose under another. Larger batches raise throughput but also latency. Speculative decoding speeds generation when draft tokens are accepted, but wastes compute when acceptance is low. Memory given to one optimization is unavailable to another.</p>
+<h3>Four motivating challenges</h3>
+<div class="grid">
+<div class="card" style="--c:var(--blue)"><b>1 · Changing workloads</b><p>Prompt length, generation length, arrival rate and concurrency vary, so no single configuration stays optimal.</p></div>
+<div class="card" style="--c:var(--red)"><b>2 · Limited GPU memory</b><p>Weights, intermediates and KV caches compete for VRAM, which matters most on consumer GPUs.</p></div>
+<div class="card" style="--c:var(--yel)"><b>3 · Interacting optimizations</b><p>More speculation can speed decoding yet consume memory and compute. Local optima may not add up globally.</p></div>
+<div class="card" style="--c:var(--green)"><b>4 · Measurement-driven</b><p>Adaptation pays off only if gains exceed monitoring, prediction and switching overhead.</p></div>
+</div>
+</section>
+
+<section id="s2"><h2><span class="n">02</span>SDG Mapping &amp; Rationale</h2>
+<div class="grid">
+<div class="card" style="--c:var(--peach)"><b>SDG 9 — Industry, Innovation &amp; Infrastructure <span class="pill" style="--c:var(--peach)">Primary</span></b><p>Targets <b>9.5</b> (scientific research and technological capability) and <b>9.b</b> (domestic technology development and innovation). <a href="https://sdgs.un.org/goals/goal9">UN Goal 9</a></p></div>
+<div class="card" style="--c:var(--green)"><b>SDG 12 — Responsible Consumption &amp; Production <span class="pill" style="--c:var(--green)">Secondary</span></b><p>Efficient use of computational resources: the same output from less GPU time or fewer wasted computations. <a href="https://sdgs.un.org/goals/goal12">UN Goal 12</a></p></div>
+</div>
+<ul>
+<li><b>Research and innovation:</b> a systems-level question on adaptive transformer inference.</li>
+<li><b>Technology development:</b> a modular runtime with its own execution control, memory management and adaptive decisions.</li>
+<li><b>Infrastructure:</b> methods for using GPU resources efficiently under changing load.</li>
+<li><b>Knowledge creation:</b> reproducible benchmarks and ablations showing which adaptive mechanisms work, and where.</li>
+</ul>
+<div class="callout warn"><b>Honest framing.</b> ASTRA does not directly measure national R&amp;D spending or industrial innovation, so its SDG 9 contribution is indirect. For SDG 12, higher utilization or throughput does not automatically mean lower energy use. An environmental benefit will be claimed only if reliable energy measurements are taken. Resource metrics tracked: GPU memory utilization, GPU execution time, throughput per unit time, performance within a fixed budget, and energy where measurable.</div>
+</section>
+
+<section id="s3"><h2><span class="n">03</span>Background &amp; Context</h2>
+<h3>3.1 Transformer inference: prefill vs decode</h3>
+<p>Generation is autoregressive: tokenize, process the prompt, compute next-token probabilities, select a token, update state, repeat until a stop condition.</p>
+<div class="grid">
+<div class="card" style="--c:var(--blue)"><b>Prefill</b><p>Processes many prompt tokens in parallel. Substantial parallel compute.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>Decode</b><p>One or a few new tokens per request; repeatedly reads model weights and stored attention state. Optimizations for one phase do not necessarily help the other.</p></div>
+</div>
+<h3>3.2 The KV cache</h3>
+<p>Keys and values of past tokens are cached to avoid recomputation, at the cost of GPU memory that grows with sequence length. Under concurrency, allocation and reclamation set how many requests run at once. <a href="https://doi.org/10.1145/3600006.3613165">PagedAttention</a> (vLLM) applies paging ideas to cut fragmentation and enable sharing.</p>
+<h3>3.3 Optimization landscape</h3>
+<div class="tw"><table><tr><th>Technique</th><th>Idea</th></tr>
+<tr><td>Continuous batching</td><td>Requests join and leave as others finish, improving utilization over rigid batching.</td></tr>
+<tr><td>Optimized attention</td><td>Less memory movement and compute overhead.</td></tr>
+<tr><td>Quantization</td><td>Lower precision cuts memory and can speed execution, subject to hardware and model support.</td></tr>
+<tr><td>Speculative decoding</td><td>A draft proposes tokens, the target verifies them; fewer target iterations when acceptance is good.</td></tr>
+<tr><td>Runtime scheduling</td><td>Decides which requests run and how capacity is allocated.</td></tr>
+<tr><td>Adaptive control</td><td>Observes conditions and switches policies when expected to help.</td></tr></table></div>
+<h3>3.4 Target hardware</h3>
+<p>A single <b>NVIDIA RTX 4060 Laptop GPU (~8 GB VRAM)</b>. This is a deliberately constrained setting for studying memory pressure, batching trade-offs and controller overhead. Multi-GPU and distributed serving are out of initial scope.</p>
+</section>
+
+<section id="s4"><h2><span class="n">04</span>Literature &amp; Existing-Solution Review</h2>
+<p class="lead">A focused review, not an exhaustive systematic one.</p>
+<div class="tw"><table>
+<tr><th>System</th><th>Established contribution</th><th>Implication for ASTRA</th></tr>
+<tr><td><a href="https://www.usenix.org/system/files/osdi22-yu.pdf">ORCA</a></td><td>Iteration-level scheduling for generative transformers</td><td>Dynamic batching alone is not novel</td></tr>
+<tr><td><a href="https://docs.vllm.ai/en/latest/">vLLM</a></td><td>PagedAttention; continuous batching, prefix caching, quantization, speculation</td><td>KV paging alone is insufficient</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2312.07104">SGLang</a></td><td>RadixAttention prefix-aware KV reuse</td><td>Cache reuse alone is insufficient</td></tr>
+<tr><td><a href="https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/features/kvcache.md">TensorRT-LLM</a></td><td>Hardware-optimized kernels, in-flight batching, block KV cache with reuse and eviction; some pool splits remain static</td><td>GPU optimization is mature; static configuration points are the opening</td></tr>
+<tr><td><a href="https://proceedings.mlr.press/v267/hou25h.html">BanditSpec</a></td><td>Online (bandit) selection of speculative-decoding configurations, ICML 2025</td><td>Adaptive speculation alone is insufficient</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2503.05096">AdaSpec</a></td><td>Load-aware, SLO-aware speculative decoding</td><td>Needs a more specific mechanism or integration</td></tr></table></div>
+<div class="callout">The ingredients are all well established. The opportunity lies in a precisely defined mechanism for <b>coordinating</b> decisions, <b>predicting</b> their combined effects, or <b>adapting</b> with lower overhead on constrained hardware.</div>
+</section>
+
+<section id="s5"><h2><span class="n">05</span>Gap Analysis</h2>
+<div class="grid">
+<div class="card" style="--c:var(--red)"><b>Gap 1 · Decision interactions</b><p>Batching, speculation and KV allocation influence each other. Does modelling that explicitly help end-to-end?</p></div>
+<div class="card" style="--c:var(--peach)"><b>Gap 2 · Cost of adaptation</b><p>Monitoring and switching cost CPU time. Adapt only when expected gain exceeds cost.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Gap 3 · Proactive control</b><p>Can short-horizon workload prediction act before memory pressure or latency spikes?</p></div>
+<div class="card" style="--c:var(--green)"><b>Gap 4 · Objective trade-offs</b><p>Max throughput is not min latency or safe headroom. Select policy against explicit objectives.</p></div>
+<div class="card" style="--c:var(--blue)"><b>Gap 5 · Limited hardware</b><p>How much can adaptation gain on a single 8 GB GPU? A deployment context, not a novelty claim by itself.</p></div>
+</div>
+<div class="callout"><b>Proposed research gap.</b> Experimentally evaluate whether a low-overhead controller that coordinates multiple inference decisions can outperform fixed and independently optimized policies under dynamic workloads and constrained GPU memory. The review does not prove nobody has addressed this; a final novelty claim needs a deeper search against the closest implementations.</div>
+<h3>Candidate novelty: cross-layer, cost-aware controller</h3>
+<p>The controller estimates how decisions (speculative configuration, request admission) affect latency, throughput and memory headroom, then picks actions from telemetry and a lightweight performance model. Evidence must show which decisions are coordinated, how effects are estimated, how overhead is measured, where it helps, and where it fails.</p>
+<div class="pre mono"><span class="c"># Illustrative decision rule (to be validated experimentally)</span>
+<span class="k">def</span> <span class="f">should_switch</span>(cur, cand, telemetry, model):
+    gain = model.<span class="f">predict_utility</span>(cand, telemetry) - model.<span class="f">predict_utility</span>(cur, telemetry)
+    cost = telemetry.<span class="n2">monitor_ms</span> + model.<span class="f">switch_cost</span>(cur, cand)   <span class="c"># overhead is charged</span>
+    <span class="k">return</span> gain &gt; cost <span class="k">and</span> model.<span class="f">mem_headroom</span>(cand) &gt;= telemetry.<span class="n2">safety_margin</span></div>
+</section>
+
+<section id="s6"><h2><span class="n">06</span>Customer &amp; User Requirements</h2>
+<p>ASTRA is a research prototype for student developers, systems researchers, inference-system evaluators and, eventually, downstream users who gain from better efficiency.</p>
+<div class="tw"><table><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr>
+<tr><td class="mono">UR-01</td><td>Run a supported causal LM on the target GPU</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
+<tr><td class="mono">UR-02</td><td>Generate tokens with an ASTRA-controlled decoding loop</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
+<tr><td class="mono">UR-03</td><td>Measure latency, throughput and memory usage</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
+<tr><td class="mono">UR-04</td><td>Support configurable runtime strategies</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
+<tr><td class="mono">UR-05</td><td>Adapt selected policies from measured workload conditions</td><td><span class="pill" style="--c:var(--red)">Essential (core contribution)</span></td></tr>
+<tr><td class="mono">UR-06</td><td>Compare against established inference systems</td><td><span class="pill" style="--c:var(--red)">Essential (evaluation)</span></td></tr>
+<tr><td class="mono">UR-07</td><td>Produce reproducible benchmark results</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
+<tr><td class="mono">UR-08</td><td>Expose configuration and diagnostics</td><td><span class="pill" style="--c:var(--yel)">High</span></td></tr>
+<tr><td class="mono">UR-09</td><td>Support more models and hardware in future</td><td><span class="pill" style="--c:var(--green)">Desirable</span></td></tr></table></div>
+<p>Users should get clear errors, documented options, consistent outputs and reports that separate measured improvements from theoretical expectations, with model, configuration, workload and hardware always identifiable.</p>
+</section>
+
+<section id="s7"><h2><span class="n">07</span>Functional &amp; Non-Functional Requirements</h2>
+<h3>Functional</h3>
+<div class="tw"><table><tr><th>ID</th><th>Requirement</th></tr>
+<tr><td class="mono">FR-01</td><td><b>Model loading:</b> load supported causal LMs and validate backend compatibility</td></tr>
+<tr><td class="mono">FR-02</td><td><b>Tokenization &amp; decoding:</b> own decoding loop, not a third-party <code>generate()</code> as the final implementation</td></tr>
+<tr><td class="mono">FR-03</td><td><b>Execution control:</b> kernel coordinates request lifecycle via defined interfaces</td></tr>
+<tr><td class="mono">FR-04</td><td><b>Configuration:</b> device, precision, generation and adaptive-policy settings</td></tr>
+<tr><td class="mono">FR-05</td><td><b>Hardware detection:</b> accelerator capabilities and memory limits</td></tr>
+<tr><td class="mono">FR-06</td><td><b>Telemetry:</b> TTFT, TPOT, end-to-end latency, throughput, GPU memory</td></tr>
+<tr><td class="mono">FR-07</td><td><b>KV-cache management:</b> baseline cache, block-based allocation as an extension</td></tr>
+<tr><td class="mono">FR-08</td><td><b>Scheduling:</b> baseline policy plus interface for alternatives</td></tr>
+<tr><td class="mono">FR-09</td><td><b>Adaptive decisions:</b> adjust at least one policy by a documented method</td></tr>
+<tr><td class="mono">FR-10</td><td><b>Benchmarking:</b> run workloads, record configs, export reproducibly</td></tr>
+<tr><td class="mono">FR-11</td><td><b>Correctness tests:</b> state, config, cache, generation, adaptive behavior</td></tr>
+<tr><td class="mono">FR-12</td><td><b>Baseline comparison:</b> against existing engines where compatible</td></tr></table></div>
+<h3>Non-functional</h3>
+<div class="grid">
+<div class="card" style="--c:var(--green)"><b>Performance</b><p>Improve latency or throughput on at least one defined workload without unacceptable regressions.</p></div>
+<div class="card" style="--c:var(--blue)"><b>Correctness</b><p>Outputs follow decoding semantics; comparisons account for sampling and precision.</p></div>
+<div class="card" style="--c:var(--red)"><b>Reliability</b><p>Clear errors for bad configs, unsupported models, allocation failures.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>Modularity</b><p>Execution, scheduling, memory and control have distinct responsibilities.</p></div>
+<div class="card" style="--c:var(--teal)"><b>Maintainability</b><p>Consistent interfaces, type annotations, tests, docs.</p></div>
+<div class="card" style="--c:var(--peach)"><b>Portability</b><p>Hardware-specific code isolated for CPU fallback or other GPUs.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Reproducibility</b><p>Record model revision, versions, hardware, workload, warm-up, method.</p></div>
+<div class="card" style="--c:var(--sap)"><b>Resource efficiency &amp; extensibility</b><p>Measure controller overhead; add policies, backends and methods without redesign.</p></div>
+</div>
+</section>
+
+<section id="s8"><h2><span class="n">08</span>Technology &amp; Tool Selection</h2>
+<div class="tw"><table><tr><th>Technology</th><th>Role</th><th>Justification</th></tr>
+<tr><td><b style="color:var(--yel)">Python</b></td><td>Orchestration, config, telemetry, tests, policies</td><td>Rapid development, rich ML ecosystem; hot paths can move lower-level later</td></tr>
+<tr><td><b style="color:var(--peach)">PyTorch</b></td><td>Tensor and model execution</td><td>Reliable GPU ops, mixed precision, CUDA integration; avoids rewriting every op, which would not serve the research question. <a href="https://docs.pytorch.org/docs/stable/cuda.html">Docs</a></td></tr>
+<tr><td><b style="color:var(--blue)">Hugging Face Transformers</b></td><td>Models, tokenizers, configs</td><td>Lowers architecture-error risk; ASTRA progressively owns the control flow, never a bare <code>generate()</code> wrapper</td></tr>
+<tr><td><b style="color:var(--green)">CUDA</b></td><td>GPU execution and analysis</td><td>Required for the RTX 4060 target</td></tr>
+<tr><td><b style="color:var(--mauve)">Triton</b></td><td>Optional custom kernels</td><td>Only when profiling reveals a real bottleneck. <a href="https://triton-lang.org/">Docs</a></td></tr>
+<tr><td><b style="color:var(--teal)">NumPy + stdlib</b></td><td>Analysis, logging, timing, serialization</td><td>Statistics and data processing</td></tr>
+<tr><td><b style="color:var(--pink)">pytest</b></td><td>Unit and integration tests</td><td>Lifecycle, config, cache, adaptive and regression checks</td></tr>
+<tr><td><b style="color:var(--sap)">Profilers</b></td><td>PyTorch Profiler, Nsight Systems / Compute, <code>nvidia-smi</code>, custom scripts</td><td>Find actual bottlenecks; <a href="https://docs.mlcommons.org/inference/index_gh/">MLPerf Inference</a> as methodology reference</td></tr></table></div>
+<p>All versions are recorded and checked for Python / PyTorch / CUDA / model compatibility.</p>
+</section>
+
+<section id="s9"><h2><span class="n">09</span>Feasibility Analysis</h2>
+<div class="grid">
+<div class="card" style="--c:var(--blue)"><b>Technical</b><p>Feasible as a staged single-GPU prototype with compact models and reduced precision. Challenges: correct decoding loop, KV management, safe policy integration, reliable laptop measurement, noise vs real gain, version compatibility. Risk reduced by building a baseline first and adding one subsystem at a time.</p></div>
+<div class="card" style="--c:var(--green)"><b>Economic</b><p>Low cost: hardware already owned, open-source stack, local development. Costs: electricity, storage, optional cloud GPU, time. No training from scratch.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>Operational</b><p>Three members with integrated roles; success depends on shared interfaces, regular integration, automated tests and a common benchmark format.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Legal &amp; ethical</b><p>No personal data needed. Respect model and dataset licences, preserve notices, avoid leaking credentials or private prompts, report negative results, claim superiority only with comparable evidence.</p></div>
+</div>
+<h3>Team structure</h3>
+<div class="tw"><table><tr><th>Member</th><th>Focus</th></tr>
+<tr><td><b style="color:var(--blue)">1 · Inference &amp; execution</b></td><td>Model loading, decoding, attention execution, execution optimization</td></tr>
+<tr><td><b style="color:var(--green)">2 · Memory &amp; scheduling</b></td><td>KV cache, allocation, request scheduling, batching</td></tr>
+<tr><td><b style="color:var(--mauve)">3 · Adaptive intelligence &amp; evaluation</b></td><td>Telemetry, adaptive policies, speculative experiments, cost model, benchmark analysis</td></tr></table></div>
+<p style="color:var(--sub);font-size:14px">No legal certification is implied; licence compliance will be reviewed for the final models, datasets and dependencies.</p>
+</section>
+
+<section id="s10"><h2><span class="n">10</span>Scope &amp; Limitations</h2>
+<div class="grid">
+<div class="card" style="--c:var(--green)"><b>In scope</b><p>Runtime lifecycle and config · hardware diagnostics · supported causal LMs · own decoding loop · baseline attention and KV cache · telemetry · at least one adaptive policy · selected memory or scheduling improvements · reproducible benchmarks and baselines · tests, docs, analysis.</p></div>
+<div class="card" style="--c:var(--red)"><b>Out of scope</b><p>Training foundation models · every architecture · multi-GPU / multi-node · production cloud service · GUI dashboard · custom CUDA for every op · RL without proven need · guaranteed superiority over all engines.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Limitations</b><p>One laptop GPU may not generalize · results depend on model, precision, context length · synthetic workloads miss production diversity · gains may exist only in specific regimes · a Python-oriented runtime may initially trail C++/kernel-heavy engines · limited capstone time.</p></div>
+</div>
+</section>
+
+<section id="s11"><h2><span class="n">11</span>Risk Analysis &amp; Mitigation</h2>
+<div class="tw"><table><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+<tr><td>GPU memory exhaustion <span class="pill" style="--c:var(--red)">High</span></td><td>Failed runs, unstable benchmarks</td><td>Compact models, memory monitoring, incremental cache allocation</td></tr>
+<tr><td>Incorrect decoding / cache <span class="pill" style="--c:var(--red)">High</span></td><td>Invalid outputs, misleading numbers</td><td>Correctness tests vs a trusted baseline</td></tr>
+<tr><td>Controller overhead <span class="pill" style="--c:var(--red)">High</span></td><td>Net slowdown</td><td>Measure its cost; start with simple policies</td></tr>
+<tr><td>Insufficient novelty <span class="pill" style="--c:var(--red)">High</span></td><td>Weak contribution</td><td>Review closest work; define a testable hypothesis before building</td></tr>
+<tr><td>Unfair baselines <span class="pill" style="--c:var(--yel)">Med</span></td><td>Unsupported claims</td><td>Match hardware, model, precision, workload, method</td></tr>
+<tr><td>Library incompatibility <span class="pill" style="--c:var(--yel)">Med</span></td><td>Delays</td><td>Pin versions; start with a well-supported architecture</td></tr>
+<tr><td>Kernel numerical errors <span class="pill" style="--c:var(--yel)">Med</span></td><td>Regressions</td><td>Compare to trusted ops with tolerances</td></tr>
+<tr><td>Integration problems <span class="pill" style="--c:var(--yel)">Med</span></td><td>Parts do not combine</td><td>Early interfaces, regular end-to-end tests</td></tr>
+<tr><td>Measurement noise / thermal drift <span class="pill" style="--c:var(--yel)">Med</span></td><td>Unreliable conclusions</td><td>Warm-up, repeats, distributions; log temperature, clocks, power</td></tr>
+<tr><td>Limited time <span class="pill" style="--c:var(--yel)">Med</span></td><td>Incomplete project</td><td>Baseline, one adaptive mechanism, rigorous evaluation</td></tr>
+<tr><td>Licensing / privacy <span class="pill" style="--c:var(--green)">Low</span></td><td>Legal or ethical issues</td><td>Audit licences; avoid private data</td></tr></table></div>
+<p>Risks are reviewed at each milestone. The key mitigation is a working, correct, repeatable baseline <b>before</b> any adaptive optimization.</p>
+</section>
+
+<section id="s12"><h2><span class="n">12</span>Proposed Solution &amp; Methodology</h2>
+<h3>12.1 System architecture</h3>
+<div class="svgw"><svg viewBox="0 0 760 360" font-family="system-ui,sans-serif" font-size="13">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6c7086"/></marker></defs>
+<rect x="10" y="10" width="740" height="340" rx="14" fill="#11111b" stroke="#313244"/>
+<rect x="260" y="28" width="240" height="54" rx="10" fill="#313244" stroke="#cba6f7" stroke-width="2"/><text x="380" y="52" text-anchor="middle" fill="#cba6f7" font-weight="700">Runtime Kernel</text><text x="380" y="70" text-anchor="middle" fill="#a6adc8" font-size="11">lifecycle · state · interfaces</text>
+<rect x="30" y="140" width="150" height="62" rx="10" fill="#313244" stroke="#89b4fa" stroke-width="2"/><text x="105" y="165" text-anchor="middle" fill="#89b4fa" font-weight="700">Inference Engine</text><text x="105" y="184" text-anchor="middle" fill="#a6adc8" font-size="11">prefill · decode · sampling</text>
+<rect x="205" y="140" width="150" height="62" rx="10" fill="#313244" stroke="#a6e3a1" stroke-width="2"/><text x="280" y="165" text-anchor="middle" fill="#a6e3a1" font-weight="700">Memory Manager</text><text x="280" y="184" text-anchor="middle" fill="#a6adc8" font-size="11">KV cache · blocks</text>
+<rect x="380" y="140" width="150" height="62" rx="10" fill="#313244" stroke="#f9e2af" stroke-width="2"/><text x="455" y="165" text-anchor="middle" fill="#f9e2af" font-weight="700">Request Scheduler</text><text x="455" y="184" text-anchor="middle" fill="#a6adc8" font-size="11">admission · batching</text>
+<rect x="555" y="140" width="175" height="62" rx="10" fill="#313244" stroke="#94e2d5" stroke-width="2"/><text x="642" y="165" text-anchor="middle" fill="#94e2d5" font-weight="700">Telemetry &amp; Profiler</text><text x="642" y="184" text-anchor="middle" fill="#a6adc8" font-size="11">TTFT · TPOT · memory</text>
+<rect x="180" y="258" width="400" height="62" rx="10" fill="#313244" stroke="#fab387" stroke-width="2"/><text x="380" y="283" text-anchor="middle" fill="#fab387" font-weight="700">Adaptive Controller (cost-aware)</text><text x="380" y="302" text-anchor="middle" fill="#a6adc8" font-size="11">predict · plan · switch only if gain &gt; overhead</text>
+<rect x="600" y="258" width="130" height="62" rx="10" fill="#313244" stroke="#f5c2e7" stroke-width="2"/><text x="665" y="283" text-anchor="middle" fill="#f5c2e7" font-weight="700">Benchmark</text><text x="665" y="302" text-anchor="middle" fill="#a6adc8" font-size="11">evaluation harness</text>
+<g stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#ar)"><path d="M330,82 L120,140"/><path d="M360,82 L290,140"/><path d="M400,82 L450,140"/><path d="M430,82 L620,140"/><path d="M642,202 L520,258"/><path d="M300,258 L290,202"/><path d="M420,258 L450,202"/><path d="M600,290 L580,290"/></g>
+</svg></div>
+<h3>12.2 Components</h3>
+<ol><li><b>Runtime Kernel:</b> initialization, execution state, telemetry collection, shutdown.</li><li><b>Inference Engine:</b> loads models, runs prefill and decode, computes logits, selects tokens.</li><li><b>Memory Manager:</b> KV-cache allocation and release; baseline first, block-based later.</li><li><b>Request Scheduler:</b> simple measurable policies first, richer batching incrementally.</li><li><b>Telemetry &amp; Profiler:</b> request-level and system-level measurements.</li><li><b>Adaptive Controller:</b> observes, selects policies, and has its own overhead measured. Starts as a rule-based policy or cost model; heavier methods only if justified.</li><li><b>Benchmark &amp; Evaluation:</b> repeatable workloads, metadata, baseline comparison.</li></ol>
+<h3>12.3 Research hypothesis</h3>
+<div class="callout"><i>Under selected dynamic workloads and constrained GPU memory, a lightweight controller coordinating selected inference decisions can improve the latency / throughput / memory trade-off compared with fixed policies, provided the benefits exceed the controller’s overhead.</i><br><span style="color:var(--sub);font-size:14px">The claim is not that ASTRA always beats existing engines, only that measurable gains may exist in particular regimes.</span></div>
+<h3>12.4 Development roadmap</h3>
+<div class="tl">
+<div style="--c:var(--blue)"><b>Phase 1 · Baseline</b><p>Validate environment, pick a compact supported model, build a correct decoding loop, measure baseline, record versions.</p></div>
+<div style="--c:var(--teal)"><b>Phase 2 · Core runtime</b><p>Define interfaces, separate execution / memory / scheduling, add tests and config validation, reach end-to-end inference.</p></div>
+<div style="--c:var(--green)"><b>Phase 3 · Telemetry</b><p>TTFT, per-token latency, end-to-end latency, throughput, GPU memory and utilization.</p></div>
+<div style="--c:var(--yel)"><b>Phase 4 · Adaptive mechanism</b><p>Limited controllable decisions, observable inputs, fixed vs lightweight adaptive policy, overhead included.</p></div>
+<div style="--c:var(--peach)"><b>Phase 5 · Targeted optimizations</b><p>Memory-aware admission, alternative schedulers or adaptive speculation, guided by profiling.</p></div>
+<div style="--c:var(--red)"><b>Phase 6 · Benchmark &amp; compare</b><p>Short and long prompts, varied output lengths and concurrency, shifting arrivals, fixed vs adaptive vs established engines, repeated runs with variability.</p></div>
+<div style="--c:var(--mauve)"><b>Phase 7 · Analyze &amp; document</b><p>Ablations, where the controller helps or hurts, overhead, limitations, reproducible configs and results.</p></div>
+</div>
+<h3>12.5 Evaluation metrics</h3>
+<div class="grid">
+<div class="card" style="--c:var(--blue)"><b>TTFT</b><p>Submission to first output token.</p></div>
+<div class="card" style="--c:var(--teal)"><b>TPOT</b><p>Average time per token after the first.</p></div>
+<div class="card" style="--c:var(--green)"><b>End-to-end latency</b><p>Total request time.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Throughput</b><p>Output tokens per second across the workload.</p></div>
+<div class="card" style="--c:var(--peach)"><b>Tail latency</b><p>P50 / P95 / P99 when sample size allows.</p></div>
+<div class="card" style="--c:var(--red)"><b>GPU memory</b><p>Peak and average footprint.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>Controller overhead</b><p>Cost of telemetry, prediction, planning.</p></div>
+<div class="card" style="--c:var(--pink)"><b>Correctness / energy</b><p>Decoding semantics and tolerances; energy if reliable power data exists.</p></div>
+</div>
+<p style="color:var(--sub);font-size:14px">Consistent with common practice; see the <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/libraries/nxd-inference/developer_guides/llm-inference-benchmarking-guide.html">LLM inference benchmarking guide</a>.</p>
+<h3>12.6 Experimental design</h3>
+<div class="grid">
+<div class="card" style="--c:var(--ov)"><b>A · Fixed baseline</b><p>Static policy.</p></div>
+<div class="card" style="--c:var(--yel)"><b>B · Independent policies</b><p>Each subsystem tuned alone.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>C · ASTRA controller</b><p>Coordinated, cost-aware adaptation.</p></div>
+</div>
+<p>All use the same model, hardware, precision, prompts and output-length limits where possible, across concurrency levels, prompt lengths, memory-pressure conditions and workload shifts. Both gains and regressions are reported; more tokens per second does not count as success if latency or memory gets significantly worse under the target objective.</p>
+<h3>12.7 Ablation studies</h3>
+<div class="tw"><table><tr><th>Ablation</th><th>Question answered</th></tr>
+<tr><td>Disable workload prediction</td><td>Is proactive control worth it?</td></tr>
+<tr><td>Disable cross-layer coordination</td><td>Does coordination beat independent tuning?</td></tr>
+<tr><td>Fixed speculative configuration</td><td>Does adaptive speculation matter?</td></tr>
+<tr><td>Remove memory-pressure signals</td><td>How much do memory signals contribute?</td></tr>
+<tr><td>Heuristics vs cost model</td><td>Is the model better than simple rules?</td></tr>
+<tr><td>With vs without controller overhead</td><td>What is the true net gain?</td></tr></table></div>
+</section>
+
+<section id="s13"><h2><span class="n">13</span>Expected Outcomes</h2>
+<p class="lead">Performance improvements are objectives to investigate, not guaranteed results.</p>
+<div class="grid">
+<div class="card" style="--c:var(--green)"><b>Functional deliverables</b><p>Modular runtime prototype · custom decoding loop · baseline KV cache and scheduling · telemetry and benchmark framework · adaptive controller · automated tests · documentation.</p></div>
+<div class="card" style="--c:var(--blue)"><b>Research findings</b><p>Whether coordination beats fixed policies · which workload traits matter · predictor accuracy · adaptation overhead · which regimes benefit · whether gains survive changing concurrency and memory pressure.</p></div>
+<div class="card" style="--c:var(--peach)"><b>Performance target</b><p>Measurable improvement in at least one workload regime without unacceptable regressions. No percentage is promised; a negative result still maps the method’s limits.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>Engineering growth</b><p>GPU computing · memory and scheduling · runtime design · profiling · adaptive control · reproducible research · integration.</p></div>
+</div>
+<div class="callout ok">The final deliverable is not a bag of optimizations but a working runtime with a stated hypothesis, a documented implementation, and experiments showing where the approach works and where it does not.</div>
+</section>
+
+<section id="refs"><h2><span class="n">★</span>References</h2>
+<ol class="refs">
+<li>Yu, G. et al. <i>ORCA: A Distributed Serving System for Transformer-Based Generative Models.</i> OSDI 2022. <a href="https://www.usenix.org/system/files/osdi22-yu.pdf">Paper</a></li>
+<li>Kwon, W. et al. <i>Efficient Memory Management for LLM Serving with PagedAttention.</i> SOSP 2023. <a href="https://doi.org/10.1145/3600006.3613165">Paper</a></li>
+<li>Zheng, L. et al. <i>SGLang: Efficient Execution of Structured Language Model Programs.</i> <a href="https://arxiv.org/abs/2312.07104">arXiv</a></li>
+<li>vLLM Project. <i>vLLM Documentation.</i> <a href="https://docs.vllm.ai/en/latest/">Docs</a></li>
+<li>NVIDIA. <i>TensorRT-LLM KV Cache System.</i> <a href="https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/features/kvcache.md">Docs</a></li>
+<li>Hou, Y. et al. <i>BanditSpec: Adaptive Speculative Decoding via Bandit Algorithms.</i> ICML 2025. <a href="https://proceedings.mlr.press/v267/hou25h.html">Paper</a></li>
+<li><i>AdaSpec: Adaptive Speculative Decoding for Fast, SLO-Aware LLM Serving.</i> <a href="https://arxiv.org/abs/2503.05096">Paper</a></li>
+<li>United Nations. <i>SDG 9.</i> <a href="https://sdgs.un.org/goals/goal9">Reference</a></li>
+<li>United Nations. <i>SDG 12.</i> <a href="https://sdgs.un.org/goals/goal12">Reference</a></li>
+<li>PyTorch. <i>CUDA Semantics and API.</i> <a href="https://docs.pytorch.org/docs/stable/cuda.html">Docs</a></li>
+<li>MLCommons. <i>MLPerf Inference.</i> <a href="https://docs.mlcommons.org/inference/index_gh/">Docs</a></li>
+<li>NVIDIA. <i>Triton Language.</i> <a href="https://triton-lang.org/">Docs</a></li>
+</ol>
+<div class="callout warn" style="font-size:14px">Before final submission, verify bibliographic details and review the latest versions of cited papers and documentation. Update the literature review and research gaps if closer related work is found.</div>
+</section>
+</main>
+<footer>ASTRA · Adaptive Systems for Transformer Runtime Acceleration · styled in Catppuccin Mocha</footer>
+</body></html>

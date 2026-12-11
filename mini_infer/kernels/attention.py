@@ -206,23 +206,31 @@ def patch_model_for_paged_decode(
                 output_attentions: bool = False,
                 use_cache: bool = False,
                 cache_position=None,
+                position_embeddings=None,
                 **kwargs,
             ):
                 # prefill 路径：ctx.block_table 未设置，使用原始 HF forward
                 if ctx.block_table is None:
+                    fwd_kwargs = dict(kwargs)
+                    if position_embeddings is not None:
+                        fwd_kwargs["position_embeddings"] = position_embeddings
+                    if position_ids is not None:
+                        fwd_kwargs["position_ids"] = position_ids
+                    if past_key_value is not None:
+                        fwd_kwargs["past_key_value"] = past_key_value
+                    if cache_position is not None:
+                        fwd_kwargs["cache_position"] = cache_position
                     return orig_fwd(
                         hidden_states,
                         attention_mask=attention_mask,
-                        position_ids=position_ids,
-                        past_key_value=past_key_value,
-                        output_attentions=output_attentions,
-                        use_cache=use_cache,
-                        cache_position=cache_position,
-                        **kwargs,
+                        **fwd_kwargs,
                     )
 
                 # decode 路径：paged attention
                 bsz, q_len, _ = hidden_states.shape
+                num_heads = getattr(attn_module, "num_heads", attn_module.config.num_attention_heads)
+                num_kv_heads = getattr(attn_module, "num_key_value_heads", attn_module.config.num_key_value_heads)
+                head_dim = attn_module.head_dim
 
                 # 1. q/k/v 投影
                 q = attn_module.q_proj(hidden_states)
@@ -230,14 +238,17 @@ def patch_model_for_paged_decode(
                 v = attn_module.v_proj(hidden_states)
 
                 # 2. reshape → [batch, num_heads, seq=1, head_dim]（HF 约定）
-                q = q.view(bsz, q_len, attn_module.num_heads, attn_module.head_dim).transpose(1, 2)
-                k = k.view(bsz, q_len, attn_module.num_key_value_heads, attn_module.head_dim).transpose(1, 2)
-                v = v.view(bsz, q_len, attn_module.num_key_value_heads, attn_module.head_dim).transpose(1, 2)
+                q = q.view(bsz, q_len, num_heads, head_dim).transpose(1, 2)
+                k = k.view(bsz, q_len, num_kv_heads, head_dim).transpose(1, 2)
+                v = v.view(bsz, q_len, num_kv_heads, head_dim).transpose(1, 2)
 
-                # 3. RoPE：cos/sin 需要覆盖到当前批次的最大 token 位置
-                #    max_kv_len 由 decode_batch() 预计算并存入 ctx（避免每层调用 .item() 同步）
-                cos, sin = attn_module.rotary_emb(v, seq_len=ctx.max_kv_len)
-                q, k = apply_rotary_pos_emb(q, k, cos, sin, position_ids)
+                # 3. RoPE：transformers >= 4.48 passes position_embeddings=(cos, sin); older uses rotary_emb
+                if position_embeddings is not None:
+                    cos, sin = position_embeddings
+                    q, k = apply_rotary_pos_emb(q, k, cos, sin)
+                else:
+                    cos, sin = attn_module.rotary_emb(v, seq_len=ctx.max_kv_len)
+                    q, k = apply_rotary_pos_emb(q, k, cos, sin, position_ids)
 
                 # 4. 转换为 flash_attn 格式：[batch, seq=1, num_heads, head_dim]
                 q_fa = q.transpose(1, 2)
@@ -255,6 +266,8 @@ def patch_model_for_paged_decode(
                 attn_out = attn_out.reshape(bsz, q_len, -1)
                 attn_out = attn_module.o_proj(attn_out)
 
+                if position_embeddings is not None:
+                    return attn_out, None
                 return attn_out, None, None
 
             return patched_forward

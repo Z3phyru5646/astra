@@ -68,7 +68,7 @@ def _parse_env_bool(name: str, default: bool) -> bool:
 
 
 def _default_engine_config() -> EngineConfig:
-    model_name = os.getenv("MINI_INFER_MODEL", "dry")
+    model_name = os.getenv("MINI_INFER_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
     dry_run = _parse_env_bool("MINI_INFER_DRY_RUN", model_name == "dry")
     return EngineConfig(
         model_name=model_name,
