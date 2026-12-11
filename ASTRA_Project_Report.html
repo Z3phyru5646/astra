@@ -74,14 +74,14 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <div class="card stat" style="--c:var(--green)"><div class="v">12 / 9</div><div class="l">Functional / non-functional reqs</div></div>
 <div class="card stat" style="--c:var(--peach)"><div class="v">SDG 9 · 12</div><div class="l">Primary / secondary alignment</div></div>
 </div>
-<div class="callout"><b>Central research question.</b> Can a lightweight, adaptive runtime controller improve the latency, throughput and memory-efficiency trade-offs of transformer inference compared with fixed execution policies and independently optimized strategies, while keeping its own computational overhead sufficiently low?</div>
+<div class="callout"><b>Central research question.</b> Does a lightweight runtime controller that coordinates multiple inference knobs actually give us a better balance of latency, throughput, and memory on a single GPU than static configs or independently tuned policies—especially once we count the controller's own overhead?</div>
 <h3>Executive summary</h3>
-<p class="lead">Established engines (vLLM, SGLang, TensorRT-LLM) already ship continuous batching, paged KV caches, quantization and speculative decoding. Yet the best configuration still shifts with prompt length, output length, concurrency, memory headroom and hardware. ASTRA does not claim to reinvent those techniques. It investigates whether <b>coordinating</b> a few of them inside one runtime, using live telemetry and an explicit cost model that charges the controller for its own overhead, can beat fixed and independently tuned policies on a memory-constrained single GPU. Results, including negative ones, will be reported honestly.</p>
+<p class="lead">Production engines like vLLM, SGLang, and TensorRT-LLM already do continuous batching, paged KV caches, quantization, and speculative decoding really well. Even so, the "right" settings still depend heavily on what is hitting the server right now—short vs. long prompts, how many users are waiting, and how much VRAM is actually left. ASTRA isn't trying to reinvent those core kernels. Instead, we built it to test a narrower systems question: if one lightweight controller watches live telemetry and coordinates a few of these knobs together—while honestly charging itself for its own monitoring and switching overhead—can it beat fixed policies on a tight 8 GB laptop GPU? Whatever the benchmarks show, including where the idea falls short, we plan to report it as-is.</p>
 </section>
 
 <section id="s1"><h2><span class="n">01</span>Problem Statement &amp; Motivation</h2>
-<p>LLMs power conversational AI, code generation, summarization, assistants and automated reasoning, but serving them efficiently is a systems-engineering challenge: repeated computation, heavy GPU memory use and careful request coordination are all needed for low latency and high throughput.</p>
-<p>A strategy that wins under one workload can lose under another. Larger batches raise throughput but also latency. Speculative decoding speeds generation when draft tokens are accepted, but wastes compute when acceptance is low. Memory given to one optimization is unavailable to another.</p>
+<p>Running large language models for chat, coding, or summarization isn't just about raw FLOPs. On real hardware, you are constantly juggling repeated memory reads, tight VRAM budgets, and requests that arrive at unpredictable times.</p>
+<p>A trick that helps in one situation often backfires in another. Pushing batch size up boosts total tokens per second, for instance, but makes individual users wait longer between tokens. Speculative decoding speeds things up when the small draft model guesses right, yet burns extra compute and memory when acceptance drops. Every megabyte you hand to one feature is a megabyte taken away from another.</p>
 <h3>Four motivating challenges</h3>
 <div class="grid">
 <div class="card" style="--c:var(--blue)"><b>1 · Changing workloads</b><p>Prompt length, generation length, arrival rate and concurrency vary, so no single configuration stays optimal.</p></div>
@@ -102,7 +102,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <li><b>Infrastructure:</b> methods for using GPU resources efficiently under changing load.</li>
 <li><b>Knowledge creation:</b> reproducible benchmarks and ablations showing which adaptive mechanisms work, and where.</li>
 </ul>
-<div class="callout warn"><b>Honest framing.</b> ASTRA does not directly measure national R&amp;D spending or industrial innovation, so its SDG 9 contribution is indirect. For SDG 12, higher utilization or throughput does not automatically mean lower energy use. An environmental benefit will be claimed only if reliable energy measurements are taken. Resource metrics tracked: GPU memory utilization, GPU execution time, throughput per unit time, performance within a fixed budget, and energy where measurable.</div>
+<div class="callout warn"><b>Honest framing.</b> Since ASTRA is a capstone runtime project, it obviously doesn't measure national R&amp;D output directly, so any tie to SDG 9 is indirect. The same goes for SDG 12: keeping a GPU busier or pushing higher throughput doesn't automatically save electricity. We will only claim an energy win if we actually measure wall or board power reliably. What we do track directly are VRAM usage, GPU time, tokens per second under a fixed hardware budget, and power draw where sensors allow.</div>
 </section>
 
 <section id="s3"><h2><span class="n">03</span>Background &amp; Context</h2>
@@ -123,11 +123,11 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td>Runtime scheduling</td><td>Decides which requests run and how capacity is allocated.</td></tr>
 <tr><td>Adaptive control</td><td>Observes conditions and switches policies when expected to help.</td></tr></table></div>
 <h3>3.4 Target hardware</h3>
-<p>A single <b>NVIDIA RTX 4060 Laptop GPU (~8 GB VRAM)</b>. This is a deliberately constrained setting for studying memory pressure, batching trade-offs and controller overhead. Multi-GPU and distributed serving are out of initial scope.</p>
+<p>Everything targets a single <b>NVIDIA RTX 4060 Laptop GPU (~8 GB VRAM)</b> paired with 16 GB of system RAM. Working inside 8 GB forces us to deal with real memory pressure, batching trade-offs, and controller overhead right away—multi-GPU and cluster serving are intentionally left out.</p>
 </section>
 
 <section id="s4"><h2><span class="n">04</span>Literature &amp; Existing-Solution Review</h2>
-<p class="lead">A focused review, not an exhaustive systematic one.</p>
+<p class="lead">A targeted look at the closest systems, rather than a full survey.</p>
 <div class="tw"><table>
 <tr><th>System</th><th>Established contribution</th><th>Implication for ASTRA</th></tr>
 <tr><td><a href="https://www.usenix.org/system/files/osdi22-yu.pdf">ORCA</a></td><td>Iteration-level scheduling for generative transformers</td><td>Dynamic batching alone is not novel</td></tr>
@@ -136,20 +136,20 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td><a href="https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/features/kvcache.md">TensorRT-LLM</a></td><td>Hardware-optimized kernels, in-flight batching, block KV cache with reuse and eviction; some pool splits remain static</td><td>GPU optimization is mature; static configuration points are the opening</td></tr>
 <tr><td><a href="https://proceedings.mlr.press/v267/hou25h.html">BanditSpec</a></td><td>Online (bandit) selection of speculative-decoding configurations, ICML 2025</td><td>Adaptive speculation alone is insufficient</td></tr>
 <tr><td><a href="https://arxiv.org/abs/2503.05096">AdaSpec</a></td><td>Load-aware, SLO-aware speculative decoding</td><td>Needs a more specific mechanism or integration</td></tr></table></div>
-<div class="callout">The ingredients are all well established. The opportunity lies in a precisely defined mechanism for <b>coordinating</b> decisions, <b>predicting</b> their combined effects, or <b>adapting</b> with lower overhead on constrained hardware.</div>
+<div class="callout">Most of the individual building blocks already exist. Where there is still room to contribute is in how these decisions are <b>coordinated together</b>, how their combined impact is estimated ahead of time, and how to keep the controller cheap enough to pay off on a small GPU.</div>
 </section>
 
 <section id="s5"><h2><span class="n">05</span>Gap Analysis</h2>
 <div class="grid">
-<div class="card" style="--c:var(--red)"><b>Gap 1 · Decision interactions</b><p>Batching, speculation and KV allocation influence each other. Does modelling that explicitly help end-to-end?</p></div>
-<div class="card" style="--c:var(--peach)"><b>Gap 2 · Cost of adaptation</b><p>Monitoring and switching cost CPU time. Adapt only when expected gain exceeds cost.</p></div>
-<div class="card" style="--c:var(--yel)"><b>Gap 3 · Proactive control</b><p>Can short-horizon workload prediction act before memory pressure or latency spikes?</p></div>
-<div class="card" style="--c:var(--green)"><b>Gap 4 · Objective trade-offs</b><p>Max throughput is not min latency or safe headroom. Select policy against explicit objectives.</p></div>
-<div class="card" style="--c:var(--blue)"><b>Gap 5 · Limited hardware</b><p>How much can adaptation gain on a single 8 GB GPU? A deployment context, not a novelty claim by itself.</p></div>
+<div class="card" style="--c:var(--red)"><b>Gap 1 · Decision interactions</b><p>Batching, speculation, and KV allocation pull against each other. Does modelling them together actually beat tuning each one alone?</p></div>
+<div class="card" style="--c:var(--peach)"><b>Gap 2 · Cost of adaptation</b><p>Polling metrics and switching modes takes CPU time. The controller shouldn't touch anything unless the payoff clearly beats the cost.</p></div>
+<div class="card" style="--c:var(--yel)"><b>Gap 3 · Proactive control</b><p>Instead of waiting for VRAM to run out, can a short-horizon forecast catch memory spikes early?</p></div>
+<div class="card" style="--c:var(--green)"><b>Gap 4 · Objective trade-offs</b><p>Raw tokens/s isn't always what you want. A chat user cares about latency, while a batch job wants throughput or safe headroom.</p></div>
+<div class="card" style="--c:var(--blue)"><b>Gap 5 · Limited hardware</b><p>How much room for adaptation even exists on an 8 GB laptop GPU? That's our testbed, not a novelty claim by itself.</p></div>
 </div>
-<div class="callout"><b>Proposed research gap.</b> Experimentally evaluate whether a low-overhead controller that coordinates multiple inference decisions can outperform fixed and independently optimized policies under dynamic workloads and constrained GPU memory. The review does not prove nobody has addressed this; a final novelty claim needs a deeper search against the closest implementations.</div>
+<div class="callout"><b>Proposed research gap.</b> Test experimentally whether a cheap, coordinated controller can outperform static configs and single-knob policies when workloads shift on a memory-tight GPU. A focused review can't rule out every concurrent paper, so any final novelty claim needs a closer check against recent implementations.</div>
 <h3>Candidate novelty: cross-layer, cost-aware controller</h3>
-<p>The controller estimates how decisions (speculative configuration, request admission) affect latency, throughput and memory headroom, then picks actions from telemetry and a lightweight performance model. Evidence must show which decisions are coordinated, how effects are estimated, how overhead is measured, where it helps, and where it fails.</p>
+<p>Before changing anything, the controller estimates how a candidate policy (batch cap, chunked prefill, or speculative draft length) will shift latency, throughput, and free VRAM. It only switches when the predicted gain beats its own monitoring and transition cost, with enough memory margin left over.</p>
 <div class="pre mono"><span class="c"># Illustrative decision rule (to be validated experimentally)</span>
 <span class="k">def</span> <span class="f">should_switch</span>(cur, cand, telemetry, model):
     gain = model.<span class="f">predict_utility</span>(cand, telemetry) - model.<span class="f">predict_utility</span>(cur, telemetry)
@@ -169,7 +169,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td class="mono">UR-07</td><td>Produce reproducible benchmark results</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
 <tr><td class="mono">UR-08</td><td>Expose configuration and diagnostics</td><td><span class="pill" style="--c:var(--yel)">High</span></td></tr>
 <tr><td class="mono">UR-09</td><td>Support more models and hardware in future</td><td><span class="pill" style="--c:var(--green)">Desirable</span></td></tr></table></div>
-<p>Users should get clear errors, documented options, consistent outputs and reports that separate measured improvements from theoretical expectations, with model, configuration, workload and hardware always identifiable.</p>
+<p>In practice, anyone running the tool should get readable error messages, clear configuration flags, repeatable outputs, and benchmark logs that separate actual measurements from model predictions—always tagging the exact model, precision, workload, and GPU.</p>
 </section>
 
 <section id="s7"><h2><span class="n">07</span>Functional &amp; Non-Functional Requirements</h2>
@@ -269,7 +269,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <h3>12.2 Components</h3>
 <ol><li><b>Runtime Kernel:</b> initialization, execution state, telemetry collection, shutdown.</li><li><b>Inference Engine:</b> loads models, runs prefill and decode, computes logits, selects tokens.</li><li><b>Memory Manager:</b> KV-cache allocation and release; baseline first, block-based later.</li><li><b>Request Scheduler:</b> simple measurable policies first, richer batching incrementally.</li><li><b>Telemetry &amp; Profiler:</b> request-level and system-level measurements.</li><li><b>Adaptive Controller:</b> observes, selects policies, and has its own overhead measured. Starts as a rule-based policy or cost model; heavier methods only if justified.</li><li><b>Benchmark &amp; Evaluation:</b> repeatable workloads, metadata, baseline comparison.</li></ol>
 <h3>12.3 Research hypothesis</h3>
-<div class="callout"><i>Under selected dynamic workloads and constrained GPU memory, a lightweight controller coordinating selected inference decisions can improve the latency / throughput / memory trade-off compared with fixed policies, provided the benefits exceed the controller’s overhead.</i><br><span style="color:var(--sub);font-size:14px">The claim is not that ASTRA always beats existing engines, only that measurable gains may exist in particular regimes.</span></div>
+<div class="callout"><i>When workloads shift on a tight GPU budget, a lightweight controller that coordinates a few runtime knobs can improve the latency–throughput–memory trade-off over static baselines—as long as the speedup is bigger than the controller's own overhead.</i><br><span style="color:var(--sub);font-size:14px">We aren't claiming ASTRA beats every production engine everywhere; we're testing where coordination actually pays off.</span></div>
 <h3>12.4 Development roadmap</h3>
 <div class="tl">
 <div style="--c:var(--blue)"><b>Phase 1 · Baseline</b><p>Validate environment, pick a compact supported model, build a correct decoding loop, measure baseline, record versions.</p></div>
@@ -298,7 +298,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <div class="card" style="--c:var(--yel)"><b>B · Independent policies</b><p>Each subsystem tuned alone.</p></div>
 <div class="card" style="--c:var(--mauve)"><b>C · ASTRA controller</b><p>Coordinated, cost-aware adaptation.</p></div>
 </div>
-<p>All use the same model, hardware, precision, prompts and output-length limits where possible, across concurrency levels, prompt lengths, memory-pressure conditions and workload shifts. Both gains and regressions are reported; more tokens per second does not count as success if latency or memory gets significantly worse under the target objective.</p>
+<p>Every run uses the same model, GPU, precision, prompts, and token limits across changing concurrency, prompt lengths, and memory pressure. We log regressions right alongside speedups—a jump in raw tokens/s isn't a win if tail latency spikes or VRAM runs out under the chosen goal.</p>
 <h3>12.7 Ablation studies</h3>
 <div class="tw"><table><tr><th>Ablation</th><th>Question answered</th></tr>
 <tr><td>Disable workload prediction</td><td>Is proactive control worth it?</td></tr>
@@ -317,7 +317,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <div class="card" style="--c:var(--peach)"><b>Performance target</b><p>Measurable improvement in at least one workload regime without unacceptable regressions. No percentage is promised; a negative result still maps the method’s limits.</p></div>
 <div class="card" style="--c:var(--mauve)"><b>Engineering growth</b><p>GPU computing · memory and scheduling · runtime design · profiling · adaptive control · reproducible research · integration.</p></div>
 </div>
-<div class="callout ok">The final deliverable is not a bag of optimizations but a working runtime with a stated hypothesis, a documented implementation, and experiments showing where the approach works and where it does not.</div>
+<div class="callout ok">At the end of the day, the goal isn't to bolt on random optimizations—it's to ship a working, tested runtime with a clear hypothesis and honest experiments showing where adaptive control helps and where it doesn't.</div>
 </section>
 
 <section id="refs"><h2><span class="n">★</span>References</h2>
