@@ -123,7 +123,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td>Runtime scheduling</td><td>Decides which requests run and how capacity is allocated.</td></tr>
 <tr><td>Adaptive control</td><td>Observes conditions and switches policies when expected to help.</td></tr></table></div>
 <h3>3.4 Target hardware</h3>
-<p>Everything targets a single <b>NVIDIA RTX 4060 Laptop GPU (~8 GB VRAM)</b> paired with 16 GB of system RAM. Working inside 8 GB forces us to deal with real memory pressure, batching trade-offs, and controller overhead right away—multi-GPU and cluster serving are intentionally left out.</p>
+<p>Everything targets a single <b>NVIDIA RTX 4060 Laptop GPU (~8 GB VRAM)</b> paired with 16 GB of system RAM (specifically our Ryzen 9 8945HS test machine). Working inside 8 GB forces us to deal with real memory pressure, batching trade-offs, and controller overhead right away—multi-GPU and cluster serving are intentionally left out for now.</p>
 </section>
 
 <section id="s4"><h2><span class="n">04</span>Literature &amp; Existing-Solution Review</h2>
@@ -169,7 +169,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td class="mono">UR-07</td><td>Produce reproducible benchmark results</td><td><span class="pill" style="--c:var(--red)">Essential</span></td></tr>
 <tr><td class="mono">UR-08</td><td>Expose configuration and diagnostics</td><td><span class="pill" style="--c:var(--yel)">High</span></td></tr>
 <tr><td class="mono">UR-09</td><td>Support more models and hardware in future</td><td><span class="pill" style="--c:var(--green)">Desirable</span></td></tr></table></div>
-<p>In practice, anyone running the tool should get readable error messages, clear configuration flags, repeatable outputs, and benchmark logs that separate actual measurements from model predictions—always tagging the exact model, precision, workload, and GPU.</p>
+<p>In practice, anyone running the tool should get readable error messages, clear configuration flags, repeatable outputs, and benchmark logs that separate actual measurments from model predictions—always tagging the exact model, precision, workload, and GPU.</p>
 </section>
 
 <section id="s7"><h2><span class="n">07</span>Functional &amp; Non-Functional Requirements</h2>
@@ -215,7 +215,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 
 <section id="s9"><h2><span class="n">09</span>Feasibility Analysis</h2>
 <div class="grid">
-<div class="card" style="--c:var(--blue)"><b>Technical</b><p>Feasible as a staged single-GPU prototype with compact models and reduced precision. Challenges: correct decoding loop, KV management, safe policy integration, reliable laptop measurement, noise vs real gain, version compatibility. Risk reduced by building a baseline first and adding one subsystem at a time.</p></div>
+<div class="card" style="--c:var(--blue)"><b>Technical</b><p>Feasible as a staged single-GPU prototype with compact models and reduced precision. Challenges: correct decoding loop, KV management, safe policy integration, reliable laptop measurement (thermal throttling on a thin chassis is annoying), noise vs real gain, version compatability. Risk reduced by building a baseline first and adding one subsystem at a time.</p></div>
 <div class="card" style="--c:var(--green)"><b>Economic</b><p>Low cost: hardware already owned, open-source stack, local development. Costs: electricity, storage, optional cloud GPU, time. No training from scratch.</p></div>
 <div class="card" style="--c:var(--mauve)"><b>Operational</b><p>Three members with integrated roles; success depends on shared interfaces, regular integration, automated tests and a common benchmark format.</p></div>
 <div class="card" style="--c:var(--yel)"><b>Legal &amp; ethical</b><p>No personal data needed. Respect model and dataset licences, preserve notices, avoid leaking credentials or private prompts, report negative results, claim superiority only with comparable evidence.</p></div>
@@ -224,8 +224,8 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <div class="tw"><table><tr><th>Member</th><th>Focus</th></tr>
 <tr><td><b style="color:var(--blue)">1 · Inference &amp; execution</b></td><td>Model loading, decoding, attention execution, execution optimization</td></tr>
 <tr><td><b style="color:var(--green)">2 · Memory &amp; scheduling</b></td><td>KV cache, allocation, request scheduling, batching</td></tr>
-<tr><td><b style="color:var(--mauve)">3 · Adaptive intelligence &amp; evaluation</b></td><td>Telemetry, adaptive policies, speculative experiments, cost model, benchmark analysis</td></tr></table></div>
-<p style="color:var(--sub);font-size:14px">No legal certification is implied; licence compliance will be reviewed for the final models, datasets and dependencies.</p>
+<tr><td><b style="color:var(--mauve)">3 · Adaptive intelligence &amp; evaluation</b></td><td>Telemetry, adaptive policies, specualtive experiments, cost model, benchmark analysis</td></tr></table></div>
+<p style="color:var(--sub);font-size:14px">No legal certification is implied; licence compliance will be reviewed for the final models, datasets and dependencies (esp. Qwen2.5 weights).</p>
 </section>
 
 <section id="s10"><h2><span class="n">10</span>Scope &amp; Limitations</h2>
@@ -296,9 +296,9 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <div class="grid">
 <div class="card" style="--c:var(--ov)"><b>A · Fixed baseline</b><p>Static policy.</p></div>
 <div class="card" style="--c:var(--yel)"><b>B · Independent policies</b><p>Each subsystem tuned alone.</p></div>
-<div class="card" style="--c:var(--mauve)"><b>C · ASTRA controller</b><p>Coordinated, cost-aware adaptation.</p></div>
+<div class="card" style="--c:var(--mauve)"><b>C · CASTRA controller</b><p>Coordinated, cost-aware adaptation (note: fix label typo before final print).</p></div>
 </div>
-<p>Every run uses the same model, GPU, precision, prompts, and token limits across changing concurrency, prompt lengths, and memory pressure. We log regressions right alongside speedups—a jump in raw tokens/s isn't a win if tail latency spikes or VRAM runs out under the chosen goal.</p>
+<p>Every run uses the same model, GPU, precision, prompts, and token limits across changing concurrency, prompt lengths, and memory pressure. We log regressions right alongside speedups—a jump in raw tokens/s isn't a win if tail latency spikes or VRAM runs out under the chosen goal (still need to re-run the 4-client burst trace after cooling the laptop down).</p>
 <h3>12.7 Ablation studies</h3>
 <div class="tw"><table><tr><th>Ablation</th><th>Question answered</th></tr>
 <tr><td>Disable workload prediction</td><td>Is proactive control worth it?</td></tr>
@@ -306,7 +306,7 @@ ol.refs li{font-size:14.5px;color:var(--sub)}
 <tr><td>Fixed speculative configuration</td><td>Does adaptive speculation matter?</td></tr>
 <tr><td>Remove memory-pressure signals</td><td>How much do memory signals contribute?</td></tr>
 <tr><td>Heuristics vs cost model</td><td>Is the model better than simple rules?</td></tr>
-<tr><td>With vs without controller overhead</td><td>What is the true net gain?</td></tr></table></div>
+<tr><td>With vs without controller overhead</td><td>What is the true net gain? (need fair comparision)</td></tr></table></div>
 </section>
 
 <section id="s13"><h2><span class="n">13</span>Expected Outcomes</h2>
